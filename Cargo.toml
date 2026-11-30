@@ -2,7 +2,7 @@
 name = "bzip2-turbo"
 version = "0.2.2"
 edition = "2024"
-rust-version = "1.97.1"
+rust-version = "1.94"
 description = "Streaming BZip2 encoding and decoding based on the 7-Zip codec"
 license = "LGPL-2.1-or-later AND MIT"
 repository = "https://github.com/scryer-media/bzip2-turbo"

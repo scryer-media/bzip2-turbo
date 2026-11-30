@@ -6,6 +6,7 @@
   and incremental adapters now share one block parser and its Huffman and
   move-to-front routines. The incremental API can still suspend within a code
   and reports the exact input consumed at each block and member boundary.
+- The minimum supported Rust version is 1.94, down from 1.97.1.
 
 ## 0.2.1
 
