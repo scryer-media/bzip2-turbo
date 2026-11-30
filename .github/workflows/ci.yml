@@ -126,7 +126,7 @@ jobs:
         with:
           toolchain: ${{ steps.msrv.outputs.version }}
       - run: cargo "+${{ steps.msrv.outputs.version }}" check --locked --all-features
-      - run: cargo check --locked --no-default-features
+      - run: cargo "+${{ steps.msrv.outputs.version }}" check --locked --no-default-features
   wasm:
     runs-on: ubuntu-24.04
     steps:
