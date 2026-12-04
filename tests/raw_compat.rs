@@ -49,6 +49,24 @@ fn decode_chunks(encoded: &[u8], expected: &[u8], chunk: usize, small: bool) {
     assert_eq!(decoder.decompress(&[], &mut output), Err(Error::Sequence));
 }
 #[test]
+#[ignore = "requires the pinned libbzip2-rs issue 154 fixture"]
+fn upstream_154_resumes_huffman_lengths() {
+    let path = std::env::var_os("BZIP2_TURBO_ISSUE_154").expect("path to issue_154.bz2");
+    let encoded = std::fs::read(path).unwrap();
+    let expected = [b'A'; 64];
+    let mut actual = Vec::new();
+    Decoder::new(encoded.as_slice())
+        .read_to_end(&mut actual)
+        .unwrap();
+    assert_eq!(actual, expected);
+    for small in [false, true] {
+        for chunk in [1, 100, encoded.len()] {
+            decode_chunks(&encoded, &expected, chunk, small);
+        }
+    }
+}
+
+#[test]
 fn incremental_parser_handles_single_byte_full_blocks_and_all_alphabets() {
     // A level-nine block traverses a full alphabet, every selector boundary,
     // reservoir split and a second block while keeping one-byte input calls linear.
