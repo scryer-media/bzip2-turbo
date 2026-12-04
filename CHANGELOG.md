@@ -1,5 +1,12 @@
 # Changelog
 
+**Compatibility tests (2026-12-04).** Native and incremental decoding now
+check the valid Huffman-table fixture from
+[libbzip2-rs#154](https://github.com/trifectatechfoundation/libbzip2-rs/issues/154)
+and [bzip2-rs#152](https://github.com/trifectatechfoundation/bzip2-rs/issues/152),
+including the 100-byte input chunks used in
+[libbzip2-rs#155](https://github.com/trifectatechfoundation/libbzip2-rs/pull/155).
+
 ## 0.2.2
 
 - Speed up the bzip2-compatible decoders. The native reader, parallel workers,

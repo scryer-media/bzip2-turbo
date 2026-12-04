@@ -94,6 +94,16 @@ jobs:
           "$oracle" i
       - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
       - run: cargo clippy --locked --workspace --all-targets --no-default-features -- -D warnings
+      - name: Decode the pinned upstream Huffman table fixture
+        if: matrix.os == 'ubuntu-24.04'
+        env:
+          BZIP2_TURBO_ISSUE_154: ${{ runner.temp }}/issue_154.bz2
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            https://raw.githubusercontent.com/trifectatechfoundation/libbzip2-rs/52e35752ddffb7bea64bfdf92819c48397d0e299/tests/input/issue_154.bz2 \
+            --output "$BZIP2_TURBO_ISSUE_154"
+          echo "d28156ebd95717a256887dbddc3a8f64d8c1b6eb83e095a8b3c9d7ce19ee299e  $BZIP2_TURBO_ISSUE_154" | sha256sum --check
+          cargo nextest run --locked --test raw_compat --run-ignored only -E 'test(=upstream_154_resumes_huffman_lengths)'
       - run: cargo nextest run --locked --workspace --all-features --no-fail-fast
       - run: cargo nextest run --locked --workspace --no-default-features --no-fail-fast
       - run: cargo test --locked --doc --all-features --no-fail-fast
