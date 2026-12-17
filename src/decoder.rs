@@ -946,7 +946,7 @@ fn read_block<R: Read>(
 // CMtf8Decoder::GetAndMove with byte storage: short prefixes use paired word
 // carries; longer prefixes use the platform's overlapping copy. The selected
 // byte is saved before either path mutates the prefix.
-#[cfg(any(target_arch = "x86_64", test))]
+#[cfg(any(target_arch = "x86", target_arch = "x86_64", test))]
 #[inline(always)]
 fn move_mtf_bytes(bytes: &mut [u8; 256], index: usize, byte: u8) {
     if index < 32 {
@@ -976,7 +976,7 @@ fn move_mtf_bytes(bytes: &mut [u8; 256], index: usize, byte: u8) {
 }
 
 // CMtf8Decoder::GetAndMove, with the selected byte already extracted.
-#[cfg(any(not(target_arch = "x86_64"), test))]
+#[cfg(any(not(any(target_arch = "x86", target_arch = "x86_64")), test))]
 #[inline(always)]
 fn move_mtf(words: &mut [u64; 32], index: usize, next: u64, byte: u8) {
     #[cfg(target_arch = "x86_64")]
@@ -1036,7 +1036,7 @@ fn move_mtf_forward2(words: &mut [u64; 32], index: usize, next: u64, byte: u8) {
 
 #[cfg(any(
     all(
-        not(target_arch = "x86_64"),
+        not(any(target_arch = "x86", target_arch = "x86_64")),
         not(all(target_os = "linux", target_arch = "aarch64"))
     ),
     test

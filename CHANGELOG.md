@@ -7,6 +7,10 @@ and [bzip2-rs#152](https://github.com/trifectatechfoundation/bzip2-rs/issues/152
 including the 100-byte input chunks used in
 [libbzip2-rs#155](https://github.com/trifectatechfoundation/libbzip2-rs/pull/155).
 
+## 0.2.3
+
+- 32-bit x86 uses the byte move-to-front decoder, as x86-64 does.
+
 ## 0.2.2
 
 - Speed up the bzip2-compatible decoders. The native reader, parallel workers,

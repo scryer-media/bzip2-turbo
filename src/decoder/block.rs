@@ -1,9 +1,9 @@
 //! Resumable block grammar from 7-Zip's ReadBlock2.
 //! SPDX-License-Identifier: LGPL-2.1-or-later
 
-#[cfg(not(target_arch = "x86_64"))]
+#[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
 use super::move_mtf;
-#[cfg(target_arch = "x86_64")]
+#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
 use super::move_mtf_bytes;
 use super::{Block, Huffman, ParserWorkspace, append_huffman, invalid};
 use std::io;
@@ -245,9 +245,9 @@ impl BlockColumn for Vec<u8> {
     }
 }
 
-#[cfg(target_arch = "x86_64")]
+#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
 type Mtf = [u8; 256];
-#[cfg(not(target_arch = "x86_64"))]
+#[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
 type Mtf = [u64; 32];
 
 pub(super) struct BlockBody {
@@ -264,9 +264,9 @@ pub(super) struct BlockBody {
 impl BlockBody {
     pub(super) fn new(alphabet: &[u8]) -> Self {
         let mut mtf = [0; _];
-        #[cfg(target_arch = "x86_64")]
+        #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
         mtf[..alphabet.len()].copy_from_slice(alphabet);
-        #[cfg(not(target_arch = "x86_64"))]
+        #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
         for (index, &byte) in alphabet.iter().enumerate() {
             mtf[index / 8] |= u64::from(byte) << ((index & 7) * 8);
         }
@@ -337,9 +337,9 @@ impl BlockBody {
                 continue;
             }
             if run != 0 {
-                #[cfg(target_arch = "x86_64")]
+                #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
                 let byte = self.mtf[0];
-                #[cfg(not(target_arch = "x86_64"))]
+                #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
                 let byte = self.mtf[0] as u8;
                 self.counts[usize::from(byte)] += run;
                 last.run(length, run, byte);
@@ -354,9 +354,9 @@ impl BlockBody {
             if index >= alphabet_size {
                 return Err(invalid("invalid BZip2 MTF index"));
             }
-            #[cfg(target_arch = "x86_64")]
+            #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
             let byte = self.mtf[index];
-            #[cfg(not(target_arch = "x86_64"))]
+            #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
             let (next, byte) = {
                 let next = self.mtf[index / 8];
                 (next, (next >> ((index & 7) * 8)) as u8)
@@ -368,9 +368,9 @@ impl BlockBody {
             last.literal(length, byte);
             length += 1;
             self.counts[usize::from(byte)] += 1;
-            #[cfg(target_arch = "x86_64")]
+            #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
             move_mtf_bytes(&mut self.mtf, index, byte);
-            #[cfg(not(target_arch = "x86_64"))]
+            #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
             move_mtf(&mut self.mtf, index, next, byte);
         }
     }
