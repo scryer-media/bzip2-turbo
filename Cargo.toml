@@ -1,6 +1,6 @@
 [package]
 name = "bzip2-turbo"
-version = "0.2.3"
+version = "0.2.4"
 edition = "2024"
 rust-version = "1.94"
 description = "Streaming BZip2 encoding and decoding based on the 7-Zip codec"
@@ -17,7 +17,7 @@ exclude = ["fuzz", "tools/bzip2-reference", "tools/bzip2-large"]
 resolver = "3"
 
 [dependencies]
-crc-turbo = { version = "1.11.0", default-features = false, features = ["std"] }
+crc-turbo = { version = "1.13.0", default-features = false, features = ["std"] }
 
 [dev-dependencies]
 bzip2 = "=0.6.1"

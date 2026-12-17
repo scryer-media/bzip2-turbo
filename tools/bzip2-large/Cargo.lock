@@ -11,16 +11,16 @@ dependencies = [
 
 [[package]]
 name = "bzip2-turbo"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "crc-turbo",
 ]
 
 [[package]]
 name = "crc-turbo"
-version = "1.11.2"
+version = "1.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fbcde4e0db1258357b16be023e12dcdf7ce42c8b7aa5d6d52134943002e0bcd1"
+checksum = "b973af6315ecc0b0851777bea276f27b8d65c615ab4938047d589f476e45894e"
 dependencies = [
  "digest",
  "spin",
