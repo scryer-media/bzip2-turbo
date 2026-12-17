@@ -7,6 +7,11 @@ and [bzip2-rs#152](https://github.com/trifectatechfoundation/bzip2-rs/issues/152
 including the 100-byte input chunks used in
 [libbzip2-rs#155](https://github.com/trifectatechfoundation/libbzip2-rs/pull/155).
 
+## 0.2.4
+
+- Raise the crc-turbo requirement to 1.13, whose CRC-32 has accelerated tiers
+  on 32-bit ARM.
+
 ## 0.2.3
 
 - 32-bit x86 uses the byte move-to-front decoder, as x86-64 does.
