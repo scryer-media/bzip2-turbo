@@ -19,6 +19,10 @@ including the 100-byte input chunks used in
   move-to-front alphabet. Decoding the bzip2-compressed gzip sample in
   Chromium 151 on M5 Max took 136.5 ms instead of 148.3 ms over 17
   alternating pairs. Short repeated runs showed no improvement.
+- Classify 32 adjacent rotations at a time in the WebAssembly SIMD128
+  encoder's induced sort. In Chromium 151 on M5 Max, encoding a 4 MiB
+  repeated 64 KiB block took 71.1 ms instead of 75.2 ms over 13 alternating
+  pairs. A single repeated byte showed no improvement.
 
 ## 0.2.4
 

@@ -39,12 +39,49 @@ const MIN_INDUCED: usize = 2048;
 
 trait Symbol: Copy + Ord {
     fn index(self) -> usize;
+
+    // The recursive reduced strings use u32 names and keep the scalar walk.
+    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+    fn mark_word(_text: &[Self], _is_s: bool) -> Option<(u32, bool)> {
+        None
+    }
 }
 
 impl Symbol for u8 {
     #[inline(always)]
     fn index(self) -> usize {
         usize::from(self)
+    }
+
+    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+    fn mark_word(text: &[u8], is_s: bool) -> Option<(u32, bool)> {
+        use core::arch::wasm32::*;
+
+        fn load(block: &[u8]) -> v128 {
+            u64x2(
+                u64::from_le_bytes(block[..8].try_into().unwrap()),
+                u64::from_le_bytes(block[8..16].try_into().unwrap()),
+            )
+        }
+        // Each bit compares a byte with its successor. Bit 32 carries the
+        // rightmost successor's class from the word already processed.
+        let (a, b) = (load(text), load(&text[1..]));
+        let (c, d) = (load(&text[16..]), load(&text[17..]));
+        let mask = |lo, hi| u32::from(u8x16_bitmask(lo)) | (u32::from(u8x16_bitmask(hi)) << 16);
+        let mut eq = u64::from(mask(u8x16_eq(a, b), u8x16_eq(c, d)));
+        let less = mask(u8x16_lt(a, b), u8x16_lt(c, d));
+        let mut classes = u64::from(less) | (u64::from(is_s) << 32);
+        // A smaller byte is S. An equal byte inherits its successor's
+        // class. Double the reach through consecutive equal bytes until
+        // none remain. Both masks need 64 bits for a full run of 32.
+        let mut step = 1;
+        while eq != 0 {
+            classes |= (classes >> step) & eq;
+            eq &= eq >> step;
+            step *= 2;
+        }
+        // An LMS position is S with an L predecessor.
+        Some((((classes >> 1) & !classes) as u32, classes & 1 != 0))
     }
 }
 
@@ -101,6 +138,17 @@ fn mark_lms<T: Symbol>(text: &[T], lms: &mut [u32]) -> usize {
     for (word, slot) in lms.iter_mut().enumerate().rev() {
         let low = word * 32;
         let high = (low + 32).min(len);
+        // The scalar first and partial words handle the cyclic boundary.
+        #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+        if low > 0
+            && high - low == 32
+            && let Some((bits, next)) = T::mark_word(&text[low - 1..high], is_s)
+        {
+            *slot = bits;
+            total += bits.count_ones() as usize;
+            is_s = next;
+            continue;
+        }
         let mut bits = 0;
         for p in (low.max(1)..high).rev() {
             let (previous, current) = (text[p - 1], text[p]);
