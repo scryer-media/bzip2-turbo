@@ -7,6 +7,15 @@ and [bzip2-rs#152](https://github.com/trifectatechfoundation/bzip2-rs/issues/152
 including the 100-byte input chunks used in
 [libbzip2-rs#155](https://github.com/trifectatechfoundation/libbzip2-rs/pull/155).
 
+## 0.2.5
+
+- Use crc-turbo 2 for BZip2 checksums. WebAssembly builds with SIMD128 can
+  now process long CRC inputs in 16-byte vectors.
+- Search and shift the move-to-front alphabet in 16-byte groups after the
+  first 16 entries when encoding with WebAssembly SIMD128. In Chromium 151
+  on M5 Max, encoding a 4.16 MB gzip file took 276.3 ms instead of 283.0 ms
+  over 21 alternating pairs. Binary and text samples were within 0.4%.
+
 ## 0.2.4
 
 - Raise the crc-turbo requirement to 1.13, whose CRC-32 has accelerated tiers

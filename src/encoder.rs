@@ -80,7 +80,14 @@ fn repeated_prefix(input: &[u8], byte: u8) -> usize {
 fn find_and_move(alphabet: &mut [u64; 32], byte: u8) -> usize {
     let repeated = u64::from(byte) * 0x0101010101010101;
     let mut carry = u64::from(byte);
-    for (index, entry) in alphabet.iter_mut().enumerate() {
+    // Cheap word probes cover the first 16 positions on SIMD128, and
+    // the entire alphabet on other targets.
+    let words = if cfg!(all(target_arch = "wasm32", target_feature = "simd128")) {
+        2
+    } else {
+        32
+    };
+    for (index, entry) in alphabet[..words].iter_mut().enumerate() {
         let previous = *entry;
         let different = previous ^ repeated;
         let matches = different.wrapping_sub(0x0101010101010101) & !different & 0x8080808080808080;
@@ -92,6 +99,43 @@ fn find_and_move(alphabet: &mut [u64; 32], byte: u8) -> usize {
         }
         *entry = (previous << 8) | carry;
         carry = previous >> 56;
+    }
+    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+    {
+        use core::arch::wasm32::*;
+
+        // Each missed group takes the previous group's last byte into
+        // lane zero. On a hit, shift only through the first matching lane.
+        let needle = u8x16_splat(byte);
+        let mut previous = u8x16_splat(carry as u8);
+        let lanes = u8x16(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
+        for (index, pair) in alphabet[words..]
+            .as_chunks_mut::<2>()
+            .0
+            .iter_mut()
+            .enumerate()
+        {
+            let block = u64x2(pair[0], pair[1]);
+            let hits = u8x16_eq(block, needle);
+            let shifted =
+                u8x16_shuffle::<15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30>(
+                    previous, block,
+                );
+            if v128_any_true(hits) {
+                let offset = u8x16_bitmask(hits).trailing_zeros() as u8;
+                let moved = v128_bitselect(shifted, block, u8x16_le(lanes, u8x16_splat(offset)));
+                *pair = [
+                    u64x2_extract_lane::<0>(moved),
+                    u64x2_extract_lane::<1>(moved),
+                ];
+                return 16 + index * 16 + usize::from(offset);
+            }
+            *pair = [
+                u64x2_extract_lane::<0>(shifted),
+                u64x2_extract_lane::<1>(shifted),
+            ];
+            previous = block;
+        }
     }
     unreachable!("BZip2 MTF input belongs to its byte alphabet")
 }
