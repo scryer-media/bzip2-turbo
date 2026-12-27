@@ -15,6 +15,10 @@ including the 100-byte input chunks used in
   first 16 entries when encoding with WebAssembly SIMD128. In Chromium 151
   on M5 Max, encoding a 4.16 MB gzip file took 276.3 ms instead of 283.0 ms
   over 21 alternating pairs. Binary and text samples were within 0.4%.
+- Shift complete 16-byte groups in the WebAssembly SIMD128 decoder's
+  move-to-front alphabet. Decoding the bzip2-compressed gzip sample in
+  Chromium 151 on M5 Max took 136.5 ms instead of 148.3 ms over 17
+  alternating pairs. Short repeated runs showed no improvement.
 
 ## 0.2.4
 

@@ -1047,6 +1047,29 @@ fn move_mtf_paired(words: &mut [u64; 32], index: usize, next: u64, byte: u8) {
     let shift = (index & 7) * 8;
     let mut carry = u64::from(byte);
     let (pairs, tail) = words[..word].as_chunks_mut::<2>();
+    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+    if let Some(last) = pairs.last() {
+        use core::arch::wasm32::*;
+
+        carry = last[1] >> 56;
+
+        // Slide each 16-byte group one byte towards the tail, carrying
+        // the last byte into the next group or the existing word tail.
+        let mut prev = u8x16_splat(byte);
+        for pair in pairs {
+            let cur = u64x2(pair[0], pair[1]);
+            let moved =
+                u8x16_shuffle::<15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30>(
+                    prev, cur,
+                );
+            *pair = [
+                u64x2_extract_lane::<0>(moved),
+                u64x2_extract_lane::<1>(moved),
+            ];
+            prev = cur;
+        }
+    }
+    #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
     for pair in pairs {
         let [first, second] = *pair;
         pair[0] = (first << 8) | carry;
