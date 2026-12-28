@@ -63,6 +63,26 @@ fn check_sort(induced: &mut Workspace, fallback: &mut flag_sort::Workspace, inpu
 }
 
 #[test]
+fn byte_lms_marks_match_scalar_names_across_equal_runs() {
+    // Exercise both incoming classes, including words of 32 equal
+    // comparisons and runs that continue across the cyclic boundary.
+    for len in 64..=160 {
+        for pivot in 0..len {
+            for value in [0, 255] {
+                let mut bytes = vec![128u8; len];
+                bytes[pivot] = value;
+                let names: Vec<u32> = bytes.iter().copied().map(u32::from).collect();
+                let mut actual = vec![0; len.div_ceil(32)];
+                let mut expected = actual.clone();
+                let count = super::mark_lms(&bytes, &mut actual);
+                assert_eq!(count, super::mark_lms(&names, &mut expected));
+                assert_eq!(actual, expected, "len {len}, pivot {pivot}, value {value}");
+            }
+        }
+    }
+}
+
+#[test]
 fn power_detection_matches_the_prefix_function() {
     for len in 1..=14usize {
         for alphabet in [2u32, 3] {
