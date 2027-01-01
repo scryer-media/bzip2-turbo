@@ -273,6 +273,9 @@ jobs:
           components: miri, rust-src
       # This verifies portable ownership only, not native allocation/advice FFI.
       - run: 'cargo "+$NIGHTLY_TOOLCHAIN" miri test --locked --lib tt_storage::tests:: --no-fail-fast'
+  # A failing run says only which target failed: the input and the trace are
+  # kept as an artifact, encrypted (.github/scripts/run-fuzz.sh). A pull
+  # request from a fork gets no secrets, so its failing input is not kept.
   fuzz:
     runs-on: ubuntu-24.04
     env:
@@ -291,7 +294,26 @@ jobs:
         with:
           toolchain: ${{ env.NIGHTLY_TOOLCHAIN }}
       - run: cargo install cargo-fuzz --version 0.13.2 --locked
-      - run: cargo "+$NIGHTLY_TOOLCHAIN" fuzz run "$FUZZ_TARGET" -- -runs=2000 -seed=1 -max_len=16384 -rss_limit_mb=2048
+      - name: Install age
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends age
+      - name: Fuzz
+        env:
+          FUZZ_AGE_RECIPIENT: ${{ secrets.FUZZ_AGE_RECIPIENT }}
+          FUZZ_RETAIN_DIR: ${{ runner.temp }}/fuzz-failure
+        run: >-
+          .github/scripts/run-fuzz.sh "$FUZZ_TARGET" "fuzz/artifacts/$FUZZ_TARGET"
+          cargo "+$NIGHTLY_TOOLCHAIN" fuzz run "$FUZZ_TARGET" --
+          -runs=2000 -seed=1 -max_len=16384 -rss_limit_mb=2048
+      - name: Keep the encrypted failure
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: fuzz-failure-${{ matrix.target }}
+          path: ${{ runner.temp }}/fuzz-failure
+          if-no-files-found: ignore
+          retention-days: 90
   benchmark-tool:
     runs-on: ubuntu-24.04
     defaults:
